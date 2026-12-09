@@ -26,3 +26,13 @@ make validate
 ```
 
 Needs `kubeconform` and Python 3 with PyYAML.
+
+## What the checker enforces
+
+`scripts/check_job.py` fails a Job that has no `activeDeadlineSeconds`, no
+`ttlSecondsAfterFinished`, a `backoffLimit` above 6, or no `podFailurePolicy`
+with a `FailJob` rule. A failure policy also needs `restartPolicy: Never`.
+
+The manifests are checked with `kubeconform -strict` against Kubernetes 1.33.
+`DisruptionTarget` handling needs a cluster with `podFailurePolicy` enabled
+(stable since 1.31); it was not run against a live cluster here.
