@@ -1,0 +1,8 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: batch-jobs
+  labels:
+    app.kubernetes.io/name: batch-jobs
+    app.kubernetes.io/part-of: job-failure-policy
+    pod-security.kubernetes.io/enforce: restricted
