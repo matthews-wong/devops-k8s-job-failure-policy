@@ -1,0 +1,63 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: report-import
+  namespace: batch-jobs
+  labels:
+    app.kubernetes.io/name: report-import
+    app.kubernetes.io/instance: report-import
+    app.kubernetes.io/version: "3.20"
+    app.kubernetes.io/component: batch
+    app.kubernetes.io/part-of: job-failure-policy
+spec:
+  backoffLimit: 4
+  activeDeadlineSeconds: 900
+  ttlSecondsAfterFinished: 3600
+  podFailurePolicy:
+    rules:
+      # Exit 64 means the input file is invalid; a retry reads the same file.
+      - action: FailJob
+        onExitCodes:
+          containerName: import
+          operator: In
+          values: [64]
+      # Node drains and preemption are not the workload's fault.
+      - action: Ignore
+        onPodConditions:
+          - type: DisruptionTarget
+            status: "True"
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: report-import
+        app.kubernetes.io/instance: report-import
+        app.kubernetes.io/component: batch
+        app.kubernetes.io/part-of: job-failure-policy
+    spec:
+      # podFailurePolicy requires Never.
+      restartPolicy: Never
+      serviceAccountName: report-import
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: import
+          image: busybox:1.37.0
+          imagePullPolicy: IfNotPresent
+          command: ["sh", "-c", "echo importing report; sleep 5"]
+          resources:
+            requests:
+              cpu: 50m
+              memory: 32Mi
+            limits:
+              cpu: 200m
+              memory: 64Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
